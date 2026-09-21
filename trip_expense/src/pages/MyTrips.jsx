@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import TripCard from '../components/trips/TripCard';
 import Toast from '../components/common/Toast';
+import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal';
 import { getAllTrips, deleteTrip } from '../services/tripService';
 import { getExpensesByTripId } from '../services/expenseService';
 import { calculateTotalExpenses, getTripStatus } from '../utils/tripCalculations';
@@ -13,8 +14,13 @@ export default function MyTrips() {
   const [allTrips, setAllTrips] = useState([]);
   const [tripExpensesMap, setTripExpensesMap] = useState({});
   const [toastMessage, setToastMessage] = useState('');
+  const [toastType, setToastType] = useState('success');
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // Delete modal state
+  const [deleteTarget, setDeleteTarget] = useState(null); // { id, name }
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     async function loadTrips() {
@@ -36,11 +42,27 @@ export default function MyTrips() {
     loadTrips();
   }, []);
 
-  const handleDeleteTrip = async (tripId, tripName) => {
-    if (window.confirm(`Are you sure you want to delete "${tripName}"? All associated expenses and itinerary items will also be permanently removed.`)) {
-      await deleteTrip(tripId);
-      setAllTrips(prev => prev.filter(t => t.id !== tripId));
-      setToastMessage(`Trip "${tripName}" deleted successfully.`);
+  const openDeleteModal = (tripId, tripName) => {
+    setDeleteTarget({ id: tripId, name: tripName });
+  };
+
+  const handleDeleteTrip = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    try {
+      const result = await deleteTrip(deleteTarget.id);
+      const expCount = result.deletedExpenses || 0;
+      const itiCount = result.deletedItineraryItems || 0;
+      setAllTrips(prev => prev.filter(t => t.id !== deleteTarget.id));
+      setDeleteTarget(null);
+      setIsDeleting(false);
+      setToastType('success');
+      setToastMessage(`Trip "${deleteTarget.name}" deleted — ${expCount} expense(s) and ${itiCount} itinerary item(s) removed.`);
+    } catch (err) {
+      setIsDeleting(false);
+      setDeleteTarget(null);
+      setToastType('error');
+      setToastMessage(`Failed to delete trip: ${err.message}`);
     }
   };
 
@@ -122,7 +144,7 @@ export default function MyTrips() {
                 key={trip.id} 
                 trip={trip} 
                 spent={calculateTotalExpenses(tripExpensesMap[trip.id] || [])} 
-                onDelete={handleDeleteTrip}
+                onDelete={openDeleteModal}
               />
             ))}
           </div>
@@ -147,15 +169,25 @@ export default function MyTrips() {
                 key={trip.id} 
                 trip={trip} 
                 spent={calculateTotalExpenses(tripExpensesMap[trip.id] || [])} 
-                onDelete={handleDeleteTrip}
+                onDelete={openDeleteModal}
               />
             ))}
           </div>
         )}
       </div>
 
-      <Toast message={toastMessage} type="success" onClose={() => setToastMessage('')} />
+      {/* Delete Confirmation Modal */}
+      <ConfirmDeleteModal
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteTrip}
+        tripName={deleteTarget?.name || ''}
+        isDeleting={isDeleting}
+      />
+
+      <Toast message={toastMessage} type={toastType} onClose={() => setToastMessage('')} />
       <Toast message={loadError} type="error" onClose={() => setLoadError('')} duration={6000} />
     </DashboardLayout>
   );
 }
+

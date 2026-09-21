@@ -42,7 +42,7 @@ export const saveTrip = async (tripData) => {
 
 export const updateTripMembers = async (tripId, members) => {
   try {
-    const res = await api.patch(`/trips/${tripId}`, { members, numberOfTravelers: members.length });
+    const res = await api.patch(`/trips/${tripId}/members`, { members });
     if (res.data && res.data.success) {
       return res.data.data;
     }
@@ -51,9 +51,20 @@ export const updateTripMembers = async (tripId, members) => {
   }
 };
 
+export const getTripMembers = async (tripId) => {
+  try {
+    const res = await api.get(`/trips/${tripId}/members`);
+    if (res.data?.success && res.data.data) return res.data.data;
+    throw new Error('Invalid trip members response');
+  } catch (err) {
+    throw new Error(`Unable to load trip members: ${err.message}`);
+  }
+};
+
 export const deleteTrip = async (tripId) => {
   try {
-    await api.delete(`/trips/${tripId}`);
+    const res = await api.delete(`/trips/${tripId}`);
+    return res.data?.data || {};
   } catch (err) {
     throw new Error(`Unable to delete trip: ${err.message}`);
   }

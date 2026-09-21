@@ -4,7 +4,7 @@ import DashboardLayout from '../components/layout/DashboardLayout';
 import TripMembersList from '../components/trips/TripMembersList';
 import Modal from '../components/common/Modal';
 import Toast from '../components/common/Toast';
-import { getTripById, updateTripMembers } from '../services/tripService';
+import { getTripById, getTripMembers, updateTripMembers } from '../services/tripService';
 import { createInvitation } from '../services/invitationService';
 import { getCurrentUser } from '../services/authService';
 import { User, Mail, Plus } from 'lucide-react';
@@ -28,8 +28,17 @@ export default function TripMembers() {
         const user = getCurrentUser();
         setCurrentUser(user);
 
-        const tData = await getTripById(currentId);
-        setTrip(tData);
+        const [tData, memberData] = await Promise.all([
+          getTripById(currentId),
+          getTripMembers(currentId)
+        ]);
+        const members = memberData.members.map((member) => {
+          const existing = (tData.members || []).find(
+            (tripMember) => tripMember.email?.toLowerCase() === member.email?.toLowerCase()
+          );
+          return { ...existing, ...member };
+        });
+        setTrip({ ...tData, members });
       } catch (error) {
         setLoadError('Unable to load trip members right now. Please try again.');
       } finally {

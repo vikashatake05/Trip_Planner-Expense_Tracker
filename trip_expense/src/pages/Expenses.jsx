@@ -23,6 +23,10 @@ export default function Expenses() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    setExpenses([]);
+    setTrip(null);
+    setLoading(true);
+
     async function loadData() {
       try {
         const [tData, expData] = await Promise.all([

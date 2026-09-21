@@ -6,6 +6,8 @@ import SummaryCard from '../components/trips/SummaryCard';
 import CategoryBreakdown from '../components/trips/CategoryBreakdown';
 import RecentExpenses from '../components/trips/RecentExpenses';
 import QuickActions from '../components/trips/QuickActions';
+import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal';
+import Toast from '../components/common/Toast';
 
 import { getTripById, deleteTrip } from '../services/tripService';
 import { getExpensesByTripId as getTripExpenses } from '../services/expenseService';
@@ -38,6 +40,12 @@ export default function TripDashboard() {
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Delete modal state
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastType, setToastType] = useState('success');
+
   useEffect(() => {
     let isMounted = true;
     
@@ -68,10 +76,20 @@ export default function TripDashboard() {
   }, [currentId]);
 
   const handleDeleteTrip = async () => {
-    const tripName = trip?.name || `${trip?.destination} Trip`;
-    if (window.confirm(`Are you sure you want to delete "${tripName}"? All associated expenses and itinerary items will also be permanently deleted.`)) {
-      await deleteTrip(trip.id);
-      navigate('/trips');
+    setIsDeleting(true);
+    try {
+      const result = await deleteTrip(trip.id);
+      const expCount = result.deletedExpenses || 0;
+      const itiCount = result.deletedItineraryItems || 0;
+      setShowDeleteModal(false);
+      setToastType('success');
+      setToastMessage(`Trip deleted — ${expCount} expense(s) and ${itiCount} itinerary item(s) removed.`);
+      setTimeout(() => navigate('/trips'), 1200);
+    } catch (err) {
+      setIsDeleting(false);
+      setShowDeleteModal(false);
+      setToastType('error');
+      setToastMessage(`Failed to delete trip: ${err.message}`);
     }
   };
 
@@ -151,7 +169,7 @@ export default function TripDashboard() {
           <button 
             className="btn-icon-danger"
             style={{ width: '40px', height: '40px' }}
-            onClick={handleDeleteTrip}
+            onClick={() => setShowDeleteModal(true)}
             title="Delete Trip"
             aria-label="Delete Trip"
           >
@@ -224,6 +242,17 @@ export default function TripDashboard() {
         </div>
       </div>
 
+      {/* Delete Confirmation Modal */}
+      <ConfirmDeleteModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={handleDeleteTrip}
+        tripName={trip.name || `${trip.destination} Trip`}
+        isDeleting={isDeleting}
+      />
+
+      <Toast message={toastMessage} type={toastType} onClose={() => setToastMessage('')} />
     </DashboardLayout>
   );
 }
+

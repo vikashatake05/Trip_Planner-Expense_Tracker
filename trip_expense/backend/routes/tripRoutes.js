@@ -7,12 +7,16 @@ const {
   getTripById,
   updateTrip,
   deleteTrip,
-  getTripSummary
+  getTripSummary,
+  getTripMembers,
+  updateTripMembers
 } = require('../controllers/tripController');
 
 router.use(authMiddleware);
 router.post('/', createTrip);
 router.get('/', getAllTrips);
+router.get('/:tripId/members', getTripMembers);
+router.patch('/:tripId/members', updateTripMembers);
 router.get('/:id', getTripById);
 router.patch('/:id', updateTrip);
 router.delete('/:id', deleteTrip);

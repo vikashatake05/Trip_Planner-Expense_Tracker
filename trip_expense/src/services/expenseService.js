@@ -28,7 +28,7 @@ export const getExpenseById = async (expenseId) => {
 };
 
 export const addExpense = async (tripId, expenseData) => {
-  const payload = { tripId: String(tripId), ...expenseData };
+  const payload = { ...expenseData, tripId: String(tripId) };
   try {
     const res = await api.post('/expenses', payload);
     if (res.data && res.data.success && res.data.data) {

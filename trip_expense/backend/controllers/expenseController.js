@@ -194,9 +194,8 @@ const getExpensesByTrip = async (req, res) => {
     const { tripId } = req.params;
     const targetTrip = await findOwnedTrip(tripId, req.user._id);
     if (!targetTrip) return res.status(404).json({ success: false, message: 'Trip not found' });
-    const trips = await Trip.find({ user: req.user._id }).select('_id id');
-    const tripIds = trips.flatMap((trip) => [String(trip._id), trip.id].filter(Boolean));
-    const dbExpenses = await Expense.find({ tripId: { $in: tripIds } }).sort({ createdAt: -1 });
+    const ownedTripId = String(targetTrip.id || targetTrip._id);
+    const dbExpenses = await Expense.find({ tripId: ownedTripId }).sort({ createdAt: -1 });
     res.status(200).json({
       success: true,
       count: dbExpenses.length,
@@ -313,7 +312,7 @@ const updateExpense = async (req, res) => {
       });
     }
 
-    const updated = await Expense.findByIdAndUpdate(current._id, updateData, { new: true, runValidators: true });
+    const updated = await Expense.findByIdAndUpdate(current._id, updateData, { returnDocument: 'after', runValidators: true });
 
     res.status(200).json({
       success: true,

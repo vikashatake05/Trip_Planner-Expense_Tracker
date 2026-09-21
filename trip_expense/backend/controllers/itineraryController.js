@@ -130,7 +130,7 @@ const updateItineraryItem = async (req, res) => {
       });
     }
     const updated = current
-      ? await Itinerary.findByIdAndUpdate(current._id, updateData, { new: true, runValidators: true })
+      ? await Itinerary.findByIdAndUpdate(current._id, updateData, { returnDocument: 'after', runValidators: true })
       : null;
 
     if (!updated) {

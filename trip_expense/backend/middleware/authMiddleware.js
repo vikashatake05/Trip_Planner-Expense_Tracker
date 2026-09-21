@@ -17,7 +17,7 @@ const authMiddleware = async (req, res, next) => {
     const user = await User.findOneAndUpdate(
       { supabaseId: supabaseUser.id },
       { $set: { name, email: (supabaseUser.email || '').toLowerCase() } },
-      { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true }
+      { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true, runValidators: true }
     );
 
     req.user = user;
