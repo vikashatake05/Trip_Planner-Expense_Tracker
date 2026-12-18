@@ -15,6 +15,14 @@ export const loginUser = async (email, password) => {
   return { user: data.user, session: data.session };
 };
 
+export const loginWithGoogle = async () => {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: `${window.location.origin}/dashboard` }
+  });
+  if (error) throw error;
+};
+
 export const signupUser = async (name, email, password) => {
   const { data, error } = await supabase.auth.signUp({
     email,

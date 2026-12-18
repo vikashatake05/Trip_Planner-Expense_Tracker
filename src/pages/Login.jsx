@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { loginUser } from '../services/authService';
+import { loginUser, loginWithGoogle } from '../services/authService';
 import { isValidEmail } from '../utils/validators';
 import { Compass, Mail, Lock, ArrowRight, AlertCircle } from 'lucide-react';
 
@@ -31,6 +31,18 @@ export default function Login() {
       navigate('/dashboard');
     } catch (err) {
       setError('Invalid login credentials. Please try again.');
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setLoading(true);
+    setError('');
+
+    try {
+      await loginWithGoogle();
+    } catch (err) {
+      setError(err.message || 'Could not sign in with Google. Please try again.');
       setLoading(false);
     }
   };
@@ -109,6 +121,20 @@ export default function Login() {
             )}
           </button>
         </form>
+
+        <div style={{ textAlign: 'center', margin: '1.25rem 0', color: 'var(--text-muted)' }}>
+          OR
+        </div>
+
+        <button
+          type="button"
+          className="btn-primary"
+          onClick={handleGoogleLogin}
+          disabled={loading}
+          style={{ width: '100%', justifyContent: 'center' }}
+        >
+          Continue with Google
+        </button>
 
         <div style={{ textAlign: 'center', marginTop: '1.75rem', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
           Don't have an account?{' '}
